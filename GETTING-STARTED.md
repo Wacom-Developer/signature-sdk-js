@@ -62,7 +62,7 @@ Only the JavaScript wrapper needs to be imported:
 ```javascript
 import SigSDK from "@wacom/signature-sdk";
 
-const sigSDK = await new SigSDK();
+const sigSDK = await SigSDK();
 ```
 
 The `.wasm` file must be served alongside your application. The demos use `vite-plugin-static-copy` to copy it into the build output (see `demos/vite.config.js`).

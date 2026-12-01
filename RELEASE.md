@@ -1,8 +1,13 @@
 # Wacom Ink SDK for Signature - JavaScript
 
-## Version 2.1.1
+## Version 3.0.0
 
 ## History
+
+* Release 3.0.0 01-Dec-2026
+   - Integrated the Wizard control into the SDK's WebAssembly component
+   - Changed SDK initialization from `new SigSDK()` to `SigSDK()`
+   - Removed legacy build
 
 * Release 2.1.1 24-Sep-2025
    - Fix for Apple Pen issue

@@ -22,11 +22,11 @@
     - [Developer Community](#developer-community)
     - [License](#license)
 
-> **Version 2 of the signature SDK for JavaScript has now been released!** 
+> **Version 3 of the signature SDK for JavaScript has now been released!** 
 > 
-> **Please note that version 1 is now discontinued.** 
+> **All functionality, including the Wizard control, is now embedded in the SDK's WebAssembly component.** 
 > 
-> **Version 1 users wishing to use the signature SDK for JavaScript should upgrade to version 2. A guide on how to upgrade can be viewed by [following this link here](https://developer-docs.wacom.com/docs/sdk-for-signature/guides/javascript/v2/v2-upgrade/)**
+> **Please note that versions 1 and 2 are legacy versions and are no longer supported. Version 3 requires a small change to existing code. See [Upgrading to version 3](https://developer-docs.wacom.com/docs/sdk-for-signature/javascript/overview/#upgrading-to-version-3).**
 
 ## Introduction
 
@@ -70,78 +70,85 @@ When using the SDK on iOS and MacOS devices, Safari 15 or later is required as a
 
  
 
-Before the Signature Object can be created, the WebAssembly module must be loaded.
+Before the Signature Object can be created, the SDK must be imported and initialized.
 
-```
-     Module.onRuntimeInitialized = _ => {           
+```js
+import SigSDK from "@wacom/signature-sdk";
 
-            let mSigObj = new Module.SigObj();
+// initialize the SDK. Note: from version 3, SigSDK() is called without "new".
+const sigSDK = await SigSDK();
 
-      }
+const sigObj = new sigSDK.SigObj();
 ```
 
 ## SigCaptDialog for Wacom Signature SDK 
 
 The Signature SDK library does not provide a way to capture the signature points; rather, it generates the signature with points once they've been captured. It is the responsibility of the integrator to determine how the points are captured. 
-SigCaptDialog is a library that provides a canvas for capturing data, either using a Wacom STU signature tablet or a generic device using standard JavaScript canvas components.
+SigCaptDialog provides a canvas for capturing data, either using a Wacom STU signature tablet or a generic device using standard JavaScript canvas components.
 
 ### How to use SigCaptDialog library
-The main library file is **sigCaptDialog.js**. This file consists of a class that is used to open a canvas for signature capturing.
-The simplest ways of using it would be:
+SigCaptDialog and StuCaptDialog are part of the SDK's WebAssembly component, so no separate library files are needed. Both are accessed through the initialized SDK object, `sigSDK`.
+The simplest way of using SigCaptDialog would be:
 
 ```js
 // create a sigObj object from Signature SDK and set its licence.
-var sigObj = new Module.SigObj();	
-sigObj.setLicence(key, secret);		
+const sigObj = new sigSDK.SigObj();
+await sigObj.setLicence(key, secret);
 
 // create a hash object. In this case an empty one.
-var documentHash = new Module.Hash(Module.HashType.None);
+const documentHash = new sigSDK.Hash(sigSDK.HashType.None);
 
-// config it is a JSON object with some configuration data, when it is not present 
-// default values are taken.
-var sigCaptDialog = new SigCaptDialog(config);
+// create a config object. Any values that are not changed keep their defaults.
+const config = new sigSDK.Config();
 
-// adding listener for ok button
-sigCaptDialog.addEventListener("ok", function() {
-    // here we has captured a signature
-});		
-              
+const sigCaptDialog = new sigSDK.SigCaptDialog(config);
+
+// add a listener for the OK button
+sigCaptDialog.addEventListener(sigSDK.EventType.OK, function() {
+    // the signature has been captured
+});
+
 // open a new dialog for capturing the signature. Once the signature is captured it will be
-// in sigObj object.			  
-sigCaptDialog.open(sigObj, "Signatory", "Reason for signing", null, Module.KeyType.SHA512, documentHash);
+// in the sigObj object.
+sigCaptDialog.open(sigObj, "Signatory", "Reason for signing", null, sigSDK.KeyType.SHA512, documentHash);
 
 // start listening for point data.
 sigCaptDialog.startCapture();
 
 ```
 
-With the default library, we are able to capture pointer events from JavaScript such as mouse, touch or pen data.
-In Web Browsers that support WebHID, it is also possible to connect to Wacom STU devices using **stuCaptDialog.js**. This is based on Wacom STU SDK for JavaScript.
+With SigCaptDialog, users are able to capture pointer events from JavaScript such as mouse, touch or pen data.
+In Web Browsers that support WebHID, it is also possible to connect to Wacom STU devices using StuCaptDialog.
 
 The usage is similar to SigCaptDialog:
  
 ```js
 // create a sigObj object from Signature SDK and set its licence.
-var sigObj = new Module.SigObj();	
-sigObj.setLicence(key, secret);		
+const sigObj = new sigSDK.SigObj();
+await sigObj.setLicence(key, secret);
 
 // create a hash object. In this case an empty one.
-var documentHash = new Module.Hash(Module.HashType.None);
+const documentHash = new sigSDK.Hash(sigSDK.HashType.None);
 
-// config it is a JSON object with some configuration data, when it is not present 
-// default values are taken.
-var stuCaptDialog = new StuCaptDialog(config);
+// create a config object. Any values that are not changed keep their defaults.
+const config = new sigSDK.Config();
 
-// adding listener for ok button
-stuCaptDialog.addEventListener("ok", function() {
-    // here we has captured a signature
-});		
-              
+// ask the user to select a connected STU device.
+const devices = await sigSDK.STUDevice.requestDevices();
+const stuDevice = new sigSDK.STUDevice(devices[0]);
+
+const stuCaptDialog = new sigSDK.StuCaptDialog(stuDevice, config);
+
+// add a listener for the OK button
+stuCaptDialog.addEventListener(sigSDK.EventType.OK, function() {
+    // the signature has been captured
+});
+
 // open a new dialog for capturing the signature. Once the signature is captured it will be
-// in sigObj object.			  
-stuCaptDialog.open(sigObj, "Signatory", "Reason for signing", null, Module.KeyType.SHA512, documentHash);
+// in the sigObj object.
+await stuCaptDialog.open(sigObj, "Signatory", "Reason for signing", null, sigSDK.KeyType.SHA512, documentHash);
 
-// Note: in this case it is not necessary starting the capture as it will start
+// Note: in this case it is not necessary to start the capture, as it will start
 // automatically when the STU device is ready.
 
 ``` 
@@ -149,7 +156,8 @@ stuCaptDialog.open(sigObj, "Signatory", "Reason for signing", null, Module.KeyTy
 ### Configure the library 
 
 #### Signature Capture Dialog
-A JSON config string that is passed by the constructor can be used to configure the dialog appearance.
+
+A `sigSDK.Config` object that is passed to the constructor can be used to configure the dialog appearance.
 
 The default values for SigCapDialog look like:
 
